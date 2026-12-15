@@ -23,6 +23,16 @@ on:
         description: 'Release notes'
         required: false
         default: 'Manual release'
+      dry_run:
+        description: >-
+          Dry run: skip the artifact download (use the committed dist/), run
+          npm publish --dry-run under a throwaway prerelease version
+          (0.0.0-dryrun.<run id>, tag dry-run), and skip the GitHub release and
+          version commit. Version, run ID and artifact name are unused; any
+          placeholder (e.g. 0) works.
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -40,18 +50,26 @@ jobs:
       ARTIFACT_NAME: ${{ github.event.inputs.artifact_name || github.event.client_payload.artifact_name }}
       RELEASE_NOTES: ${{ github.event.inputs.release_notes || github.event.client_payload.notes }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           token: ${{ secrets.RELEASE_TOKEN }}
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '20'
-          registry-url: 'https://registry.npmjs.org'
+          node-version: '22'
+
+      # npm trusted publishing (OIDC) needs npm 11.5.1+ on Node 22.14+; no npm token is used.
+      # Actions are pinned to commit SHAs: with id-token: write, any step could mint a token npm accepts for publishing.
+      - name: Install npm with trusted publishing support
+        run: |
+          npm install -g npm@11.12.1
+          echo "node $(node --version)"
+          echo "npm $(npm --version)"
 
       - name: Download widget artifacts from source repo
-        uses: actions/download-artifact@v4
+        if: github.event.inputs.dry_run != 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: ${{ env.ARTIFACT_NAME }}
           path: dist/
@@ -91,17 +109,27 @@ jobs:
           echo "Artifacts verified successfully!"
 
       - name: Update version
+        env:
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: |
-          npm version $VERSION --no-git-tag-version
+          if [ "$DRY_RUN" = "true" ]; then
+            # npm rejects already-published versions even in a dry run
+            VERSION="0.0.0-dryrun.${GITHUB_RUN_ID}"
+          fi
+          npm version "$VERSION" --no-git-tag-version
           echo "Updated to version $VERSION"
 
+      - name: Publish to npm (dry run)
+        if: github.event.inputs.dry_run == 'true'
+        run: npm publish --dry-run --provenance --access public --tag dry-run
+
       - name: Publish to npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        if: github.event.inputs.dry_run != 'true'
         run: npm publish --provenance --access public
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
+        if: github.event.inputs.dry_run != 'true'
+        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
         with:
           tag_name: v${{ env.VERSION }}
           name: v${{ env.VERSION }}
@@ -132,6 +160,7 @@ jobs:
             dist/style.css
 
       - name: Commit version update
+        if: github.event.inputs.dry_run != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
