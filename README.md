@@ -175,7 +175,7 @@ Embed the widget with the `@1` floating tag:
 Releases are automatically triggered when the main widget repository (`ai-assistant-widget`) publishes a new version:
 
 1. Widget build workflow runs in `ai-assistant-widget`
-2. Artifacts are uploaded (assistant-widget.js, style.css)
+2. Artifacts are uploaded (assistant-widget.js, its lazy-loaded chunks, style.css)
 3. Publish workflow in this repo is triggered
 4. Downloads artifacts from source repository
 5. Publishes to npm as `@bot-brewers/chat-widget` with provenance
@@ -213,6 +213,7 @@ git ls-tree -r vX.Y.Z dist/
 # Should show:
 # dist/.gitkeep
 # dist/assistant-widget.js
+# dist/assistant-widget-*.js (lazy-loaded chunks)
 # dist/style.css
 
 # Test CDN URL

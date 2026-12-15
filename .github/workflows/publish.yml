@@ -123,9 +123,16 @@ jobs:
         if: github.event.inputs.dry_run == 'true'
         run: npm publish --dry-run --provenance --access public --tag dry-run
 
+      # Idempotent so a re-run can finish the release (commit, tag) if a later step failed
+      # after npm already accepted this version; npm rejects re-publishing it.
       - name: Publish to npm
         if: github.event.inputs.dry_run != 'true'
-        run: npm publish --provenance --access public
+        run: |
+          if [ "$(npm view "@bot-brewers/chat-widget@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
+            echo "@bot-brewers/chat-widget@$VERSION is already on npm; skipping publish"
+          else
+            npm publish --provenance --access public
+          fi
 
       # Push the release commit before tagging: the tag must point at the commit that holds
       # this release's dist/, or jsDelivr's gh/...@1 serves the previous build.
