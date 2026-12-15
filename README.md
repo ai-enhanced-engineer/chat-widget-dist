@@ -131,7 +131,7 @@ Embed the widget with the `@1` floating tag:
 <script src="https://cdn.jsdelivr.net/gh/ai-enhanced-engineer/chat-widget-dist@1/dist/assistant-widget.js"></script>
 ```
 
-- `@1` resolves to the newest `1.x` release, so every compatible fix and feature reaches your site without changing the snippet. All three CDN URLs above (jsDelivr GitHub, jsDelivr npm, unpkg) support `@1`.
+- `@1` resolves to the newest `1.x` release (after CDN caching, see [CDN Cache Purging](#cdn-cache-purging)), so every compatible fix and feature reaches your site without changing the snippet. All three CDN URLs above (jsDelivr GitHub, jsDelivr npm, unpkg) support `@1`.
 - Breaking changes ship as a new major version (`@2`) and never reach a `@1` embed.
 - If a release misbehaves, the fix is a new `1.x` release that `@1` picks up automatically. Do not pin an exact version as a rollback.
 - `@latest` is not recommended: it can jump to a future major version with breaking changes.
@@ -179,8 +179,8 @@ Releases are automatically triggered when the main widget repository (`ai-assist
 3. Publish workflow in this repo is triggered
 4. Downloads artifacts from source repository
 5. Publishes to npm as `@bot-brewers/chat-widget` with provenance
-6. Creates the GitHub release and its git tag (e.g., vX.Y.Z)
-7. Commits the files to `dist/` and pushes
+6. Commits the files to `dist/` and pushes
+7. Creates the GitHub release and its git tag (e.g., vX.Y.Z) on that commit, so the tag serves this release's files
 
 npm publishing uses [trusted publishing](https://docs.npmjs.com/trusted-publishers): the workflow authenticates to npm through GitHub OIDC (`id-token: write`) with npm 11.5.1+ on Node 22, so no `NPM_TOKEN` secret is stored or needed. The package's trusted publisher on npmjs.com must be repository `ai-enhanced-engineer/chat-widget-dist`, workflow `publish.yml`, no environment.
 
@@ -203,6 +203,10 @@ If automated release fails:
 
 After publishing, verify:
 ```bash
+# Check the tag holds this release (not the previous one)
+git show vX.Y.Z:package.json | grep '"version"'
+# Should show: "version": "X.Y.Z"
+
 # Check git tag has files
 git ls-tree -r vX.Y.Z dist/
 
@@ -222,11 +226,13 @@ npm view @bot-brewers/chat-widget version
 
 ### CDN Cache Purging
 
-jsDelivr caches are automatic, but you can manually purge (purge the `@1` URLs too, so embeds pick up a new release quickly):
+jsDelivr caches `@1` for a while after a release. Purge the floating-tag URLs after each release so embeds pick it up quickly:
+- GitHub CDN: `https://purge.jsdelivr.net/gh/ai-enhanced-engineer/chat-widget-dist@1/dist/assistant-widget.js`
+- npm CDN: `https://purge.jsdelivr.net/npm/@bot-brewers/chat-widget@1/dist/assistant-widget.js`
+
+Exact-version URLs never change once published; purge them only if a cached response was wrong:
 - GitHub CDN: `https://purge.jsdelivr.net/gh/ai-enhanced-engineer/chat-widget-dist@X.Y.Z/dist/assistant-widget.js`
 - npm CDN: `https://purge.jsdelivr.net/npm/@bot-brewers/chat-widget@X.Y.Z/dist/assistant-widget.js`
-- Floating tag (GitHub CDN): `https://purge.jsdelivr.net/gh/ai-enhanced-engineer/chat-widget-dist@1/dist/assistant-widget.js`
-- Floating tag (npm CDN): `https://purge.jsdelivr.net/npm/@bot-brewers/chat-widget@1/dist/assistant-widget.js`
 
 ## Browser Support
 
