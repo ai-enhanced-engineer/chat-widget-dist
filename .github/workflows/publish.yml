@@ -123,13 +123,14 @@ jobs:
         if: github.event.inputs.dry_run == 'true'
         run: npm publish --dry-run --provenance --access public --tag dry-run
 
-      # Idempotent so a re-run can finish the release (commit, tag) if a later step failed
-      # after npm already accepted this version; npm rejects re-publishing it.
+      # On a re-run of the same workflow run (same artifact), skip a version npm already
+      # accepted, so a push that failed after publishing can be retried. A first attempt
+      # always publishes, so reusing a released version still fails loudly here.
       - name: Publish to npm
         if: github.event.inputs.dry_run != 'true'
         run: |
-          if [ "$(npm view "@bot-brewers/chat-widget@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
-            echo "@bot-brewers/chat-widget@$VERSION is already on npm; skipping publish"
+          if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ] && [ "$(npm view "@bot-brewers/chat-widget@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
+            echo "Re-run: @bot-brewers/chat-widget@$VERSION is already on npm; skipping publish"
           else
             npm publish --provenance --access public
           fi
