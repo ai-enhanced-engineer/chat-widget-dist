@@ -6,22 +6,22 @@ Zero-code embeddable AI chat widget for any website. Add intelligent support wit
 
 ### CDN (Recommended)
 
-**Production (version pinned):**
+**Production (`@1` floating tag):**
 ```html
-<script src="https://cdn.jsdelivr.net/gh/ai-enhanced-engineer/chat-widget-dist@1.13.0/dist/assistant-widget.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/ai-enhanced-engineer/chat-widget-dist@1/dist/assistant-widget.js"></script>
 <assistant-widget client-id="your-client-id"></assistant-widget>
 ```
 
 **Alternative CDN sources:**
 ```html
 <!-- jsDelivr (npm) -->
-<script src="https://cdn.jsdelivr.net/npm/@bot-brewers/chat-widget@1.13.0/dist/assistant-widget.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@bot-brewers/chat-widget@1/dist/assistant-widget.js"></script>
 
 <!-- unpkg (npm) -->
-<script src="https://unpkg.com/@bot-brewers/chat-widget@1.13.0/dist/assistant-widget.js"></script>
+<script src="https://unpkg.com/@bot-brewers/chat-widget@1/dist/assistant-widget.js"></script>
 ```
 
-> **Note:** Pin to a specific version (e.g., `@1.13.0`) to avoid breaking changes. Using `@latest` may point to untagged commits without widget files.
+> **Note:** Use the `@1` tag: it always serves the newest compatible `1.x` release. Using `@latest` is not recommended (see [Versioning](#versioning)).
 
 ### npm
 ```bash
@@ -77,7 +77,7 @@ The widget automatically adapts to your site's color scheme:
     <h1>Welcome to my site</h1>
 
     <!-- Add widget at end of body -->
-    <script src="https://cdn.jsdelivr.net/gh/ai-enhanced-engineer/chat-widget-dist@1.13.0/dist/assistant-widget.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/ai-enhanced-engineer/chat-widget-dist@1/dist/assistant-widget.js"></script>
     <assistant-widget client-id="my-site"></assistant-widget>
 </body>
 </html>
@@ -123,42 +123,18 @@ The widget automatically adapts to your site's color scheme:
 </assistant-widget>
 ```
 
-## Versions
+## Versioning
 
-### CDN Support by Version
+Embed the widget with the `@1` floating tag:
 
-| Version | CDN Support | Status | Notes |
-|---------|-------------|--------|-------|
-| v1.13.0 | ✅ Yes | Latest | Recommended for production |
-| v1.12.0 | ✅ Yes | Stable | |
-| v1.11.0 | ✅ Yes | Stable | |
-| v1.10.0 | ✅ Yes | Stable | |
-| v1.9.0 | ✅ Yes | Stable | |
-| v1.8.0 | ✅ Yes | Stable | |
-| v1.7.2 | ✅ Yes | Stable | First version with artifact-based publishing |
-| v1.7.1 | ✅ Yes | Stable | CDN workflow fixed |
-| v1.7.0 | ❌ No | Broken | Missing widget files in repository |
-| v1.0.1 | ❌ No | Broken | Pre-CDN era |
-
-### Choosing a Version
-
-**For production:**
 ```html
-<!-- Pin to specific version -->
-<script src="https://cdn.jsdelivr.net/gh/ai-enhanced-engineer/chat-widget-dist@1.13.0/dist/assistant-widget.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/ai-enhanced-engineer/chat-widget-dist@1/dist/assistant-widget.js"></script>
 ```
 
-**For development/testing:**
-```html
-<!-- Use npm @latest (may have caching delays) -->
-<script src="https://cdn.jsdelivr.net/npm/@bot-brewers/chat-widget@latest/dist/assistant-widget.js"></script>
-```
-
-### Migration from v1.7.0
-
-If you're using v1.7.0 and experiencing 404 errors:
-1. Update CDN URL to `@1.13.0` or later
-2. If using self-hosted files, migrate to CDN to get automatic updates
+- `@1` resolves to the newest `1.x` release (after CDN caching, see [CDN Cache Purging](#cdn-cache-purging)), so every compatible fix and feature reaches your site without changing the snippet. All three CDN URLs above (jsDelivr GitHub, jsDelivr npm, unpkg) support `@1`.
+- Breaking changes ship as a new major version (`@2`) and never reach a `@1` embed.
+- If a release misbehaves, the fix is a new `1.x` release that `@1` picks up automatically. Do not pin an exact version as a rollback.
+- `@latest` is not recommended: it can jump to a future major version with breaking changes.
 
 ## Troubleshooting
 
@@ -166,15 +142,15 @@ If you're using v1.7.0 and experiencing 404 errors:
 
 **Symptom:** Browser console shows "Failed to load resource: 404"
 
-**Cause:** Using a version without CDN support (v1.7.0 or earlier)
+**Cause:** The script URL points to an old exact version without CDN support (v1.7.0 or earlier) or has a typo in the path
 
-**Solution:**
+**Solution:** Use the `@1` floating tag:
 ```html
-<!-- Change from -->
-<script src="...@1.7.0/dist/assistant-widget.js"></script>
+<!-- Change from an exact version such as -->
+<script src="...@X.Y.Z/dist/assistant-widget.js"></script>
 
 <!-- To -->
-<script src="...@1.13.0/dist/assistant-widget.js"></script>
+<script src="...@1/dist/assistant-widget.js"></script>
 ```
 
 ### Widget Not Visible
@@ -199,13 +175,14 @@ If you're using v1.7.0 and experiencing 404 errors:
 Releases are automatically triggered when the main widget repository (`ai-assistant-widget`) publishes a new version:
 
 1. Widget build workflow runs in `ai-assistant-widget`
-2. Artifacts are uploaded (assistant-widget.js, style.css)
+2. Artifacts are uploaded (assistant-widget.js, its lazy-loaded chunks, style.css)
 3. Publish workflow in this repo is triggered
 4. Downloads artifacts from source repository
-5. Commits files to `dist/` directory
-6. Creates git tag (e.g., v1.13.0)
-7. Publishes to npm as `@bot-brewers/chat-widget`
-8. Creates GitHub release
+5. Publishes to npm as `@bot-brewers/chat-widget` with provenance
+6. Commits the files to `dist/` and pushes
+7. Creates the GitHub release and its git tag (e.g., vX.Y.Z) on that commit, so the tag serves this release's files
+
+npm publishing uses [trusted publishing](https://docs.npmjs.com/trusted-publishers): the workflow authenticates to npm through GitHub OIDC (`id-token: write`) with npm 11.5.1+ on Node 22, so no `NPM_TOKEN` secret is stored or needed. The package's trusted publisher on npmjs.com must be repository `ai-enhanced-engineer/chat-widget-dist`, workflow `publish.yml`, no environment.
 
 ### Manual Release (Emergency)
 
@@ -215,38 +192,50 @@ If automated release fails:
 2. Select "Publish Release" workflow
 3. Click "Run workflow"
 4. Fill in:
-   - **Version**: Semantic version (e.g., "1.13.1")
+   - **Version**: Semantic version (e.g., "X.Y.Z")
    - **Source Repo**: `ai-enhanced-engineer/ai-assistant-widget`
    - **Run ID**: Build workflow run ID from source repo
-   - **Artifact Name**: Name of the uploaded artifact (e.g., "widget-dist-1.13.1")
+   - **Artifact Name**: Name of the uploaded artifact (e.g., "widget-dist-X.Y.Z")
    - **Release Notes**: Changelog or description
+   - **Dry run**: Tick to test the workflow without releasing. It uses the committed `dist/`, runs `npm publish --dry-run`, and skips the GitHub release and version commit. It packs under a throwaway version (`0.0.0-dryrun.<run id>`, tag `dry-run`), so Version, Run ID and Artifact Name can be any placeholder (e.g., `0`). A dry run proves the workflow runs without an npm token; it does not prove the OIDC exchange or provenance work. Only a real publish does.
+
+If a run publishes to npm but fails before or during the GitHub release, do not re-run it: npm rejects the already-published version. If the `chore: release vX.Y.Z` commit is not on `main` (for example the push was rejected), commit `dist/` and `package.json` taken from the published tarball (`npm pack @bot-brewers/chat-widget@X.Y.Z`), so git matches npm. Then create release `vX.Y.Z` on that commit.
 
 ### Verifying a Release
 
 After publishing, verify:
 ```bash
+# Check the tag holds this release (not the previous one)
+git show vX.Y.Z:package.json | grep '"version"'
+# Should show: "version": "X.Y.Z"
+
 # Check git tag has files
-git ls-tree -r v1.13.0 dist/
+git ls-tree -r vX.Y.Z dist/
 
 # Should show:
 # dist/.gitkeep
 # dist/assistant-widget.js
+# dist/assistant-widget-*.js (lazy-loaded chunks)
 # dist/style.css
 
 # Test CDN URL
-curl -I https://cdn.jsdelivr.net/gh/ai-enhanced-engineer/chat-widget-dist@1.13.0/dist/assistant-widget.js
+curl -I https://cdn.jsdelivr.net/gh/ai-enhanced-engineer/chat-widget-dist@X.Y.Z/dist/assistant-widget.js
 # Should return: HTTP 200 OK
 
 # Test npm
 npm view @bot-brewers/chat-widget version
-# Should return: 1.13.0
+# Should return: X.Y.Z
 ```
 
 ### CDN Cache Purging
 
-jsDelivr caches are automatic, but you can manually purge:
-- GitHub CDN: `https://purge.jsdelivr.net/gh/ai-enhanced-engineer/chat-widget-dist@1.13.0/dist/assistant-widget.js`
-- npm CDN: `https://purge.jsdelivr.net/npm/@bot-brewers/chat-widget@1.13.0/dist/assistant-widget.js`
+jsDelivr caches `@1` for a while after a release. Purge the floating-tag URLs after each release so embeds pick it up quickly:
+- GitHub CDN: `https://purge.jsdelivr.net/gh/ai-enhanced-engineer/chat-widget-dist@1/dist/assistant-widget.js`
+- npm CDN: `https://purge.jsdelivr.net/npm/@bot-brewers/chat-widget@1/dist/assistant-widget.js`
+
+Exact-version URLs never change once published; purge them only if a cached response was wrong:
+- GitHub CDN: `https://purge.jsdelivr.net/gh/ai-enhanced-engineer/chat-widget-dist@X.Y.Z/dist/assistant-widget.js`
+- npm CDN: `https://purge.jsdelivr.net/npm/@bot-brewers/chat-widget@X.Y.Z/dist/assistant-widget.js`
 
 ## Browser Support
 
