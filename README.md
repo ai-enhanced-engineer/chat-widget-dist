@@ -199,6 +199,8 @@ If automated release fails:
    - **Release Notes**: Changelog or description
    - **Dry run**: Tick to test the workflow without releasing. It uses the committed `dist/`, runs `npm publish --dry-run`, and skips the GitHub release and version commit. It packs under a throwaway version (`0.0.0-dryrun.<run id>`, tag `dry-run`), so Version, Run ID and Artifact Name can be any placeholder (e.g., `0`). A dry run proves the workflow runs without an npm token; it does not prove the OIDC exchange or provenance work. Only a real publish does.
 
+If a run publishes to npm but fails before the GitHub release (for example the `dist/` push is rejected), do not re-run it: npm rejects the already-published version. Commit the release's `dist/` and `package.json` to `main` by hand, then create release `vX.Y.Z` on that commit.
+
 ### Verifying a Release
 
 After publishing, verify:
